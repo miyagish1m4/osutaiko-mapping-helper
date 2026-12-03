@@ -56,7 +56,7 @@ namespace osu_taiko_Mapping_Helper.Tests
         #region 7-3 タグ編集
         /// <summary>
         /// タグは整えてから 1 行で書く<br/>
-        /// 改行は取り除き、連続した半角スペースは 1 個に、末尾の半角スペースは取り除く
+        /// 改行は取り除き、全角スペースは半角スペースにし、連続した半角スペースは 1 個に、末尾の半角スペースは取り除く
         /// </summary>
         [Theory]
         [InlineData("a b\r\nc", "Tags:a bc")]           // 改行 (CR LF)
@@ -70,7 +70,10 @@ namespace osu_taiko_Mapping_Helper.Tests
         [InlineData("a b \r\n", "Tags:a b")]            // 改行を取り除くと末尾が半角スペース
         [InlineData("   ", "Tags:")]                    // 半角スペースだけ
         [InlineData("  a", "Tags: a")]                  // 先頭の半角スペースは 1 個にするだけ (取り除かない)
-        [InlineData("a　　b　", "Tags:a　　b　")]         // 全角スペースはそのまま
+        [InlineData("a　b", "Tags:a b")]                // 全角スペースは半角スペースにする
+        [InlineData("a　　b　", "Tags:a b")]             // 全角スペースが続く・末尾に全角スペース
+        [InlineData("a 　b", "Tags:a b")]               // 半角と全角が続く
+        [InlineData("　　", "Tags:")]                   // 全角スペースだけ
         public void ApplyTags_NormalizesTags(string text, string expected)
         {
             // 7-3・7-26 (U12。同じセットの diff も同じタグになる)
@@ -100,6 +103,7 @@ namespace osu_taiko_Mapping_Helper.Tests
         [InlineData("😀", 249, "")]        // 4 バイト (サロゲートペア) × 249 = 996
         [InlineData("a", 999, "\r\n\n")]   // 改行は取り除いてから数える
         [InlineData("a", 999, "     ")]    // 末尾の半角スペースは取り除いてから数える
+        [InlineData("a", 999, "　　")]      // 末尾の全角スペース (3 バイト) も半角にして取り除いてから数える
         public void ApplyTags_WithinByteLimit_Writes(string unit, int count, string suffix)
         {
             // 7-24
@@ -158,6 +162,7 @@ namespace osu_taiko_Mapping_Helper.Tests
         [InlineData("a", 999, "\r\n\n", "999/999", false)]  // 改行は数えない
         [InlineData("a", 999, "     ", "999/999", false)]   // 末尾の半角スペースは数えない
         [InlineData("a  ", 500, "", "999/999", false)]      // 「a」＋半角スペース 2 個 × 500 (1500 バイト) → 「a 」× 500 の末尾を除いた 999 バイト
+        [InlineData("a　", 500, "", "999/999", false)]      // 「a」＋全角スペース × 500 (2000 バイト) → 「a 」× 500 の末尾を除いた 999 バイト
         [InlineData("a", 1000, "", "1000/999", true)]
         [InlineData("あ", 333, "", "999/999", false)]       // 1 文字 3 バイト
         [InlineData("あ", 334, "", "1002/999", true)]

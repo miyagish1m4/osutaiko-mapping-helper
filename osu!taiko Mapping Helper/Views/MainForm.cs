@@ -655,7 +655,7 @@ namespace osu_taiko_Mapping_Helper
                 case Constants.UTILITY_SETTING_COPIER:
                     if (userInputUtilityData.utilityCode == Constants.UTILITY_TAG_EDIT)
                     {
-                        // タグを譜面に書く形に整え (改行・連続した半角スペース・末尾の半角スペース)、長さを確かめる
+                        // タグを譜面に書く形に整え (改行・全角スペース・連続した半角スペース・末尾の半角スペース)、長さを確かめる
                         if (!UserInputUtilityDataHelper.SetTagsData(userInputUtilityData, txtTags.Text))
                         {
                             return;

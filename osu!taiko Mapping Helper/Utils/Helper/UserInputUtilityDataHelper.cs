@@ -59,6 +59,7 @@ namespace osu_taiko_Mapping_Helper.Utils.Helper
         /// <summary>
         /// タグを譜面に書く形に整える処理<br/>
         /// ・改行コードを取り除く<br/>
+        /// ・全角スペースは半角スペースにする<br/>
         /// ・連続した半角スペースは半角スペース1個にする<br/>
         /// ・末尾の半角スペースは取り除く
         /// </summary>
@@ -67,6 +68,7 @@ namespace osu_taiko_Mapping_Helper.Utils.Helper
         internal static string NormalizeTags(string tags)
         {
             string retTags = tags.Replace("\r", string.Empty).Replace("\n", string.Empty);
+            retTags = retTags.Replace('　', ' ');
             retTags = System.Text.RegularExpressions.Regex.Replace(retTags, " {2,}", " ");
             return retTags.TrimEnd(' ');
         }
