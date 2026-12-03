@@ -653,8 +653,19 @@ namespace osu_taiko_Mapping_Helper
                     break;
                 case Constants.UTILITY_TAG_EDIT:
                 case Constants.UTILITY_SETTING_COPIER:
-                    // タグ内の改行コードを取り除く
-                    userInputUtilityData.tags = txtTags.Text.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                    if (userInputUtilityData.utilityCode == Constants.UTILITY_TAG_EDIT)
+                    {
+                        // タグを譜面に書く形に整え (改行・全角スペース・連続した半角スペース・末尾の半角スペース)、長さを確かめる
+                        if (!UserInputUtilityDataHelper.SetTagsData(userInputUtilityData, txtTags.Text))
+                        {
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        // タグ内の改行コードを取り除く
+                        userInputUtilityData.tags = txtTags.Text.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                    }
                     if (string.IsNullOrEmpty(beatmapDirectory) ||
                         (userInputUtilityData.utilityCode == Constants.UTILITY_SETTING_COPIER && beatmapData == null))
                     {
@@ -1980,6 +1991,16 @@ namespace osu_taiko_Mapping_Helper
         private void txtTags_TextChanged(object sender, EventArgs e)
         {
             userInputUtilityData.tags = txtTags.Text;
+            UpdateTagsByteCount();
+        }
+        /// <summary>
+        /// タグのバイト数の表示を更新する (上限を上回る場合は赤文字にする)
+        /// </summary>
+        private void UpdateTagsByteCount()
+        {
+            int byteCount = UserInputUtilityDataHelper.GetTagsByteCount(txtTags.Text);
+            lblTagsByteCount.Text = $"{byteCount}/{Constants.MAX_TAGS_BYTES}";
+            lblTagsByteCount.ForeColor = byteCount > Constants.MAX_TAGS_BYTES ? Color.Red : Color.White;
         }
         private void txtTags_KeyPress(object sender, KeyPressEventArgs e)
         {

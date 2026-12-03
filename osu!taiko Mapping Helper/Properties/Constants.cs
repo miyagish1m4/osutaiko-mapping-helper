@@ -138,6 +138,9 @@ namespace osu_taiko_Mapping_Helper.Properties
         internal const int UTILITY_SETTING_COPIER = 4;
         internal const int UTILITY_RESNAP = 5;
         #endregion
+        #region タグエディタ
+        internal const int MAX_TAGS_BYTES = 999;
+        #endregion
         #region ヒットサウンドコード
         internal const int HITSOUND_CLAP = 0;
         internal const int HITSOUND_WHISTLE = 1;
