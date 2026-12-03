@@ -47,6 +47,61 @@ namespace osu_taiko_Mapping_Helper.Utils.Helper
             }
         }
         /// <summary>
+        /// タグのバイト数を求める処理<br/>
+        /// 譜面に書くのは整えた後の値 (<see cref="NormalizeTags"/>) なので、その UTF-8 のバイト数を返す
+        /// </summary>
+        /// <param name="tags">タグ</param>
+        /// <returns>整えた後の UTF-8 のバイト数</returns>
+        internal static int GetTagsByteCount(string tags)
+        {
+            return System.Text.Encoding.UTF8.GetByteCount(NormalizeTags(tags));
+        }
+        /// <summary>
+        /// タグを譜面に書く形に整える処理<br/>
+        /// ・改行コードを取り除く<br/>
+        /// ・連続した半角スペースは半角スペース1個にする<br/>
+        /// ・末尾の半角スペースは取り除く
+        /// </summary>
+        /// <param name="tags">タグ</param>
+        /// <returns>整えた後のタグ</returns>
+        internal static string NormalizeTags(string tags)
+        {
+            string retTags = tags.Replace("\r", string.Empty).Replace("\n", string.Empty);
+            retTags = System.Text.RegularExpressions.Regex.Replace(retTags, " {2,}", " ");
+            return retTags.TrimEnd(' ');
+        }
+        /// <summary>
+        /// タグの入力値をユーザー入力データにセットする処理<br/>
+        /// 譜面に書く形に整え (<see cref="NormalizeTags"/>)、UTF-8 で999バイトを上回る場合はエラーにする
+        /// </summary>
+        /// <param name="userInputUtilityData">入力データ</param>
+        /// <param name="tags">タグ</param>
+        /// <returns>処理が<br/>・正常終了した場合はtrue<br/>・異常終了した場合はfalse</returns>
+        internal static bool SetTagsData(UserInputUtilityData userInputUtilityData,
+                                         string tags)
+        {
+            try
+            {
+                // タグを譜面に書く形に整える (譜面に書くのは整えた後の値なので、その長さで判定する)
+                string retTags = NormalizeTags(tags);
+                if (GetTagsByteCount(retTags) > Constants.MAX_TAGS_BYTES)
+                {
+                    //タグが長すぎる
+                    Common.ShowMessageDialog("E_V-C-8");
+                    return false;
+                }
+                // ユーザー入力データにタグをセットする
+                userInputUtilityData.tags = retTags;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Common.WriteErrorMessage("LOG_E-EXCEPTION");
+                Common.WriteExceptionMessage(ex);
+                return false;
+            }
+        }
+        /// <summary>
         /// リスナップタイミングの入力値をユーザー入力データにセットする処理<br/>
         /// </summary>
         /// <param name="userInputUtilityData">入力データ</param>

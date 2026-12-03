@@ -5,7 +5,7 @@ using osu_taiko_Mapping_Helper.Utils.Helper;
 namespace osu_taiko_Mapping_Helper.Tests
 {
     /// <summary>
-    /// MainForm の中にある処理の流れのテスト (TEST_PATTERNS.md の 7-3・7-22・7-23)
+    /// MainForm の中にある処理の流れのテスト (TEST_PATTERNS.md の 7-3・7-22・7-23・7-24・7-25・7-26)
     /// </summary>
     /// <remarks>
     /// MainForm はコンストラクタで osu! の監視スレッドを動かすため、コンストラクタを通さずに作り、
@@ -43,6 +43,7 @@ namespace osu_taiko_Mapping_Helper.Tests
             TestReflection.SetField(form, "timingPoints", new List<TimingPoint>());
             TestReflection.SetField(form, "config", new Config { maxBackupCount = 5 });
             TestReflection.SetField(form, "txtTags", new TextBox { Multiline = true });
+            TestReflection.SetField(form, "lblTagsByteCount", new Label());
             TestReflection.SetField(form, "txtTimingOffset", new TextBox());
             return form;
         }
@@ -54,15 +55,25 @@ namespace osu_taiko_Mapping_Helper.Tests
 
         #region 7-3 タグ編集
         /// <summary>
-        /// タグの改行は除いて、1 行で書く
+        /// タグは整えてから 1 行で書く<br/>
+        /// 改行は取り除き、連続した半角スペースは 1 個に、末尾の半角スペースは取り除く
         /// </summary>
         [Theory]
-        [InlineData("a b\r\nc", "Tags:a bc")]
-        [InlineData("a\nb\r", "Tags:ab")]
-        [InlineData("\r\n", "Tags:")]
-        public void ApplyTags_RemovesLineBreaks(string text, string expected)
+        [InlineData("a b\r\nc", "Tags:a bc")]           // 改行 (CR LF)
+        [InlineData("a\nb\r", "Tags:ab")]               // 改行 (LF・CR)
+        [InlineData("\r\n", "Tags:")]                   // 改行だけ
+        [InlineData("a  b", "Tags:a b")]                // 半角スペース 2 個
+        [InlineData("a     b   c", "Tags:a b c")]       // 半角スペース 3 個以上・何か所も
+        [InlineData("a b ", "Tags:a b")]                // 末尾に半角スペース 1 個
+        [InlineData("a b    ", "Tags:a b")]             // 末尾に半角スペースがいくつも
+        [InlineData("a \r\n b", "Tags:a b")]            // 改行を取り除くと半角スペースが続く
+        [InlineData("a b \r\n", "Tags:a b")]            // 改行を取り除くと末尾が半角スペース
+        [InlineData("   ", "Tags:")]                    // 半角スペースだけ
+        [InlineData("  a", "Tags: a")]                  // 先頭の半角スペースは 1 個にするだけ (取り除かない)
+        [InlineData("a　　b　", "Tags:a　　b　")]         // 全角スペースはそのまま
+        public void ApplyTags_NormalizesTags(string text, string expected)
         {
-            // 7-3 (U12。同じセットの diff も同じタグになる)
+            // 7-3・7-26 (U12。同じセットの diff も同じタグになる)
             string oni = CreateDiff("Oni");
             string futsuu = CreateDiff("Futsuu");
 
@@ -77,6 +88,126 @@ namespace osu_taiko_Mapping_Helper.Tests
             Assert.Contains(expected, File.ReadAllLines(futsuu));
             Assert.Single(File.ReadAllLines(oni), l => l.StartsWith("Tags:"));
             Assert.Equal(["I_A-P-1"], MessageCodes);
+        }
+
+        /// <summary>
+        /// タグが UTF-8 で 999 バイト以内なら、全 diff に書く (整えた後の値で数える)
+        /// </summary>
+        [Theory]
+        [InlineData("a", 999, "")]         // 1 バイト × 999
+        [InlineData("あ", 333, "")]        // 3 バイト × 333 = 999
+        [InlineData("é", 499, "")]         // 2 バイト × 499 = 998
+        [InlineData("😀", 249, "")]        // 4 バイト (サロゲートペア) × 249 = 996
+        [InlineData("a", 999, "\r\n\n")]   // 改行は取り除いてから数える
+        [InlineData("a", 999, "     ")]    // 末尾の半角スペースは取り除いてから数える
+        public void ApplyTags_WithinByteLimit_Writes(string unit, int count, string suffix)
+        {
+            // 7-24
+            string tags = string.Concat(Enumerable.Repeat(unit, count));
+            string oni = CreateDiff("Oni");
+            string futsuu = CreateDiff("Futsuu");
+
+            TestReflection.RunInSta(() =>
+            {
+                var form = CreateForm(oni);
+                ((TextBox)TestReflection.GetField(form, "txtTags")!).Text = tags + suffix;
+                Click(form, "btnApplyTags_Click");
+            });
+
+            Assert.Contains("Tags:" + tags, File.ReadAllLines(oni));
+            Assert.Contains("Tags:" + tags, File.ReadAllLines(futsuu));
+            Assert.Equal(["I_A-P-1"], MessageCodes);
+        }
+
+        /// <summary>
+        /// タグが UTF-8 で 999 バイトを上回るなら、メッセージを出して何もしない
+        /// </summary>
+        [Theory]
+        [InlineData("a", 1000)]   // 1000 バイト
+        [InlineData("あ", 334)]   // 1002 バイト (文字数は 334 で、999 より少ない)
+        [InlineData("é", 500)]    // 1000 バイト
+        [InlineData("😀", 250)]   // 1000 バイト
+        public void ApplyTags_OverByteLimit_ShowsErrorAndKeepsFiles(string unit, int count)
+        {
+            // 7-24
+            string oni = CreateDiff("Oni");
+            string futsuu = CreateDiff("Futsuu");
+            byte[] oniBefore = File.ReadAllBytes(oni);
+            byte[] futsuuBefore = File.ReadAllBytes(futsuu);
+
+            TestReflection.RunInSta(() =>
+            {
+                var form = CreateForm(oni);
+                ((TextBox)TestReflection.GetField(form, "txtTags")!).Text = string.Concat(Enumerable.Repeat(unit, count));
+                Click(form, "btnApplyTags_Click");
+            });
+
+            Assert.Equal(oniBefore, File.ReadAllBytes(oni));
+            Assert.Equal(futsuuBefore, File.ReadAllBytes(futsuu));
+            Assert.Equal(["E_V-C-8"], MessageCodes);
+            Assert.False(HasBackup);
+        }
+
+        /// <summary>
+        /// タグの欄を変えると、整えた後の UTF-8 のバイト数を「バイト数/999」で表示し、999 を上回ると赤文字にする
+        /// </summary>
+        [Theory]
+        [InlineData("", 0, "", "0/999", false)]
+        [InlineData("a", 200, "", "200/999", false)]
+        [InlineData("a", 999, "", "999/999", false)]        // ちょうど上限は白のまま
+        [InlineData("a", 999, "\r\n\n", "999/999", false)]  // 改行は数えない
+        [InlineData("a", 999, "     ", "999/999", false)]   // 末尾の半角スペースは数えない
+        [InlineData("a  ", 500, "", "999/999", false)]      // 「a」＋半角スペース 2 個 × 500 (1500 バイト) → 「a 」× 500 の末尾を除いた 999 バイト
+        [InlineData("a", 1000, "", "1000/999", true)]
+        [InlineData("あ", 333, "", "999/999", false)]       // 1 文字 3 バイト
+        [InlineData("あ", 334, "", "1002/999", true)]
+        [InlineData("😀", 250, "", "1000/999", true)]       // 1 文字 4 バイト (サロゲートペア)
+        public void TagsTextChanged_ShowsByteCount(string unit, int count, string suffix, string expectedText, bool isRed)
+        {
+            // 7-25
+            string text = string.Empty;
+            Color color = Color.Empty;
+
+            TestReflection.RunInSta(() =>
+            {
+                var form = CreateForm(string.Empty);
+                ((TextBox)TestReflection.GetField(form, "txtTags")!).Text = string.Concat(Enumerable.Repeat(unit, count)) + suffix;
+                Click(form, "txtTags_TextChanged");
+                var label = (Label)TestReflection.GetField(form, "lblTagsByteCount")!;
+                text = label.Text;
+                color = label.ForeColor;
+            });
+
+            Assert.Equal(expectedText, text);
+            Assert.Equal(isRed ? Color.Red : Color.White, color);
+            Assert.Empty(MessageCodes);   // 入力中はメッセージを出さない
+        }
+
+        /// <summary>
+        /// 長すぎて赤文字になっても、短く直せば白に戻る
+        /// </summary>
+        [Fact]
+        public void TagsTextChanged_BackUnderLimit_TurnsWhite()
+        {
+            // 7-25
+            string text = string.Empty;
+            Color color = Color.Empty;
+
+            TestReflection.RunInSta(() =>
+            {
+                var form = CreateForm(string.Empty);
+                var txtTags = (TextBox)TestReflection.GetField(form, "txtTags")!;
+                txtTags.Text = new string('a', 1000);
+                Click(form, "txtTags_TextChanged");
+                txtTags.Text = new string('a', 999);
+                Click(form, "txtTags_TextChanged");
+                var label = (Label)TestReflection.GetField(form, "lblTagsByteCount")!;
+                text = label.Text;
+                color = label.ForeColor;
+            });
+
+            Assert.Equal("999/999", text);
+            Assert.Equal(Color.White, color);
         }
         #endregion
 

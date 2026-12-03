@@ -585,5 +585,19 @@ namespace osu_taiko_Mapping_Helper.Tests
             Assert.Empty(MessageCodes);
             Assert.Equal(expected, data.offset);
         }
+
+        /// <summary>
+        /// タグの長さのエラーは、設定の言語に合わせて日本語・英語で出す
+        /// </summary>
+        [Theory]
+        [InlineData("日本語", "タグは999バイト以内にしてください。")]
+        [InlineData("English", "Please keep the tags within 999 bytes.")]
+        public void TagsByteLimitMessage_FollowsLanguage(string language, string expected)
+        {
+            // 7-24・14-1
+            Common.LoadConfig(new Config { language = language });
+
+            Assert.Equal(expected, Common.WriteDialogMessage("E_V-C-8"));
+        }
     }
 }

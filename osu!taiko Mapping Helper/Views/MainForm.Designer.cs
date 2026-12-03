@@ -132,6 +132,7 @@ namespace osu_taiko_Mapping_Helper
             btnApplySettingCopier = new Button();
             lblSettingCopier = new Label();
             cmbSettingCopier = new ComboBox();
+            lblTagsByteCount = new Label();
             txtTags = new TextBox();
             btnApplyTagEditor = new Button();
             lblTagEditor = new Label();
@@ -1366,6 +1367,7 @@ namespace osu_taiko_Mapping_Helper
             pnlGroupUtility.Controls.Add(btnApplySettingCopier);
             pnlGroupUtility.Controls.Add(lblSettingCopier);
             pnlGroupUtility.Controls.Add(cmbSettingCopier);
+            pnlGroupUtility.Controls.Add(lblTagsByteCount);
             pnlGroupUtility.Controls.Add(txtTags);
             pnlGroupUtility.Controls.Add(btnApplyTagEditor);
             pnlGroupUtility.Controls.Add(lblTagEditor);
@@ -1528,6 +1530,17 @@ namespace osu_taiko_Mapping_Helper
             cmbSettingCopier.Size = new Size(287, 29);
             cmbSettingCopier.TabIndex = 31;
             cmbSettingCopier.SelectedIndexChanged += cmbMetadataSetting_SelectedIndexChanged;
+            // 
+            // lblTagsByteCount
+            // 
+            lblTagsByteCount.Font = new Font("Yu Gothic UI", 14.25F, FontStyle.Bold, GraphicsUnit.Point, 128);
+            lblTagsByteCount.ForeColor = Color.White;
+            lblTagsByteCount.Location = new Point(178, 384);
+            lblTagsByteCount.Name = "lblTagsByteCount";
+            lblTagsByteCount.Size = new Size(126, 38);
+            lblTagsByteCount.TabIndex = 44;
+            lblTagsByteCount.Text = "0/999";
+            lblTagsByteCount.TextAlign = ContentAlignment.MiddleRight;
             // 
             // txtTags
             // 
@@ -1758,7 +1771,6 @@ namespace osu_taiko_Mapping_Helper
             // 
             // MainForm
             // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Color.FromArgb(0, 64, 64);
             ClientSize = new Size(408, 963);
@@ -1906,6 +1918,7 @@ namespace osu_taiko_Mapping_Helper
         private TextBox txtTags;
         private Button btnApplyTagEditor;
         private Label lblTagEditor;
+        private Label lblTagsByteCount;
         private Button btnApplySettingCopier;
         private Label lblSettingCopier;
         private ComboBox cmbSettingCopier;
